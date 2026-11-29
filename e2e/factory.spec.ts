@@ -65,10 +65,28 @@ test("books opens seeded book details", async ({ page }, testInfo) => {
   await expect(page.getByRole("dialog")).toContainText("検証用著者");
 });
 
-test("contents renders a seeded entry", async ({ page }, testInfo) => {
+test("contents page 2 renders directly and through the pager", async ({ page }, testInfo) => {
+  const pageTwoEntry = page.getByText("ページ2の検証用コンテンツ", { exact: true });
+  const firstPageEntry = page.getByText("検証用コンテンツ", { exact: true });
+  const pickup = page.getByText("先頭ページのピックアップ", { exact: true });
+
+  await page.goto("/contents?page=2");
+  await expect(page).toHaveURL(/\/contents\?page=2$/);
+  await expect(pageTwoEntry).toBeVisible();
+  await expect(page.getByText("2 / 2", { exact: true })).toBeVisible();
+  await expect(firstPageEntry).toHaveCount(0);
+  await expect(pickup).toHaveCount(0);
+
   await page.goto("/contents");
-  await expect(page.getByText("検証用コンテンツ", { exact: true })).toBeVisible();
-  await capture(page, testInfo, "contents");
+  await expect(firstPageEntry).toBeVisible();
+  await expect(pickup).toBeVisible();
+  await page.getByRole("link", { name: "次へ →", exact: true }).click();
+  await expect(page).toHaveURL(/\/contents\?page=2$/);
+  await expect(pageTwoEntry).toBeVisible();
+  await expect(page.getByRole("link", { name: "← 前へ", exact: true })).toBeVisible();
+  await expect(firstPageEntry).toHaveCount(0);
+  await expect(pickup).toHaveCount(0);
+  await capture(page, testInfo, "contents-page-2");
 });
 
 test("BBS validates input and visibly refuses persistence in the fixture environment", async ({ page }, testInfo) => {
