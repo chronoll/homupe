@@ -77,8 +77,28 @@ export function getFixtureBooks(): Book[] {
 }
 
 export function getFixtureContents(): ContentEntry[] {
-  return copy([{ id: "fixture-content", title: "検証用コンテンツ", url: null, imageUrl: "/images/gecko.png",
-    media: "記事", date: "2026-01-01", body: "固定データでコンテンツ一覧を確認します。", pickup: false }]);
+  const weeklyEntries = [
+    ["fixture-content", "検証用コンテンツ", "2026-02-05"],
+    ["fixture-content-week-2", "検証用コンテンツ 2週目", "2026-01-29"],
+    ["fixture-content-week-3", "検証用コンテンツ 3週目", "2026-01-22"],
+    ["fixture-content-week-4", "検証用コンテンツ 4週目", "2026-01-15"],
+    ["fixture-content-page-2", "ページ2の検証用コンテンツ", "2026-01-08"],
+  ].map(([id, title, date]) => ({
+    id,
+    title,
+    url: null,
+    imageUrl: "/images/books/book1.jpg",
+    media: "記事" as const,
+    date,
+    body: "固定データでコンテンツ一覧を確認します。",
+    pickup: false,
+  }));
+  return copy([
+    ...weeklyEntries,
+    { id: "fixture-pickup", title: "先頭ページのピックアップ", url: null,
+      imageUrl: "/images/books/book1.jpg", media: "記事", date: "2026-02-05",
+      body: "ピックアップは先頭ページだけに表示します。", pickup: true },
+  ]);
 }
 
 export function getFixtureBBSPosts() {
