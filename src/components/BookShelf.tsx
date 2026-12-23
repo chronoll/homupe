@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Tabs, Modal, Text, Badge, Group, Stack, Button } from "@mantine/core";
+import { Tabs, Modal, Text, Badge, Group, Stack, Button, NativeSelect } from "@mantine/core";
 import { IconExternalLink } from "@tabler/icons-react";
 import type { Book, BookCategory } from "@/lib/types";
 import { PageLayout, ContentFrame, SectionHeader } from "@/components/PageLayout";
@@ -266,11 +266,23 @@ function BookDetailModal({ book, onClose }: { book: Book | null; onClose: () => 
   );
 }
 
+function finishYear(book: Book): string | null {
+  return book.finishDate?.match(/^\d{4}(?=-)/)?.[0] ?? null;
+}
+
 export default function BookShelf({ books }: BookShelfProps) {
   const [activeTab, setActiveTab] = useState<BookCategory>("一般");
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
-
-  const filteredBooks = books.filter((b) => b.category === activeTab);
+  const [selectedYear, setSelectedYear] = useState(() => String(new Date().getFullYear()));
+  const years = Array.from(new Set([
+    String(new Date().getFullYear()),
+    ...books.filter((book) => book.status === "読了").map(finishYear).filter((year): year is string => year !== null),
+  ])).sort((a, b) => Number(b) - Number(a));
+  const yearIndex = years.indexOf(selectedYear);
+  const undatedCount = books.filter((book) => book.status === "読了" && !finishYear(book)).length;
+  const visibleBooks = books.filter((book) => book.status !== "読了" ||
+    (selectedYear === "undated" ? !finishYear(book) : finishYear(book) === selectedYear));
+  const filteredBooks = visibleBooks.filter((b) => b.category === activeTab);
 
   const activeBooks = filteredBooks.filter(
     (b) => b.status === "未読" || b.status === "読書中"
@@ -278,12 +290,35 @@ export default function BookShelf({ books }: BookShelfProps) {
   const finishedBooks = filteredBooks.filter((b) => b.status === "読了");
 
   const counts = {
-    "一般": books.filter((b) => b.category === "一般").length,
-    "技術書": books.filter((b) => b.category === "技術書").length,
+    "一般": visibleBooks.filter((b) => b.category === "一般").length,
+    "技術書": visibleBooks.filter((b) => b.category === "技術書").length,
   };
 
   return (
     <PageLayout title="本棚">
+      <Group align="flex-end" mb="lg" gap="sm">
+        <NativeSelect
+          label="読んだ年"
+          description="読了日で年を分けます。読書中・未読はすべての年で表示します。"
+          value={selectedYear}
+          onChange={(event) => setSelectedYear(event.currentTarget.value)}
+          data={[
+            ...years.map((year) => ({ value: year, label: `${year}年` })),
+            ...(undatedCount ? [{ value: "undated", label: `読了日未登録 (${undatedCount}冊)` }] : []),
+          ]}
+          style={{ flex: "1 1 240px" }}
+        />
+        <Group gap="xs">
+          <Button variant="light" size="sm" disabled={yearIndex < 0 || yearIndex === years.length - 1}
+            onClick={() => setSelectedYear(years[yearIndex + 1])}>
+            前の年
+          </Button>
+          <Button variant="light" size="sm" disabled={yearIndex <= 0}
+            onClick={() => setSelectedYear(years[yearIndex - 1])}>
+            次の年
+          </Button>
+        </Group>
+      </Group>
       {/* タブ */}
       <Tabs
         value={activeTab}
@@ -319,7 +354,7 @@ export default function BookShelf({ books }: BookShelfProps) {
         <SectionHeader label="読書中 / 未読" color="#2196F3" />
         <ShelfSection books={activeBooks} onBookClick={setSelectedBook} />
 
-        <SectionHeader label="読了" color="#4CAF50" paddingTop="16px" />
+        <SectionHeader label={selectedYear === "undated" ? "読了（読了日未登録）" : `読了（${selectedYear}年）`} color="#4CAF50" paddingTop="16px" />
         <ShelfSection books={finishedBooks} onBookClick={setSelectedBook} />
       </ContentFrame>
 

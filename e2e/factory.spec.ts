@@ -57,12 +57,42 @@ test("blog filtering, detail, related articles and back navigation work", async 
 
 test("books opens seeded book details", async ({ page }, testInfo) => {
   await page.goto("/books");
-  await page.getByRole("tab", { name: "技術書 (1)", exact: true }).click();
+  await expect(page.getByLabel("読んだ年", { exact: true })).toHaveValue(String(new Date().getFullYear()));
+  await page.getByRole("tab", { name: /^技術書 \(/ }).click();
   const book = page.getByRole("img", { name: "検証用の技術書", exact: true });
   await expect(book).toBeVisible();
   await capture(page, testInfo, "books");
   await book.click();
   await expect(page.getByRole("dialog")).toContainText("検証用著者");
+});
+
+test("books navigate finish years while keeping unread and reading shelves", async ({ page }, testInfo) => {
+  await page.goto("/books");
+  const year = page.getByLabel("読んだ年", { exact: true });
+  await year.selectOption("2026");
+  await expect(page.getByText("2026年に読んだ本", { exact: true })).toBeVisible();
+  // Purchase was in 2026, but this book belongs only to its finish year, 2027.
+  await expect(page.getByText("2027年に読んだ本", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("これから読む本", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "次の年", exact: true }).click();
+  await expect(year).toHaveValue("2027");
+  await expect(page.getByText("2027年に読んだ本", { exact: true })).toBeVisible();
+  await expect(page.getByText("2026年に読んだ本", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("これから読む本", { exact: true })).toBeVisible();
+  await capture(page, testInfo, "books-2027");
+  await page.getByRole("tab", { name: "技術書 (2)", exact: true }).click();
+  await expect(page.getByRole("img", { name: "検証用の技術書", exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "2027年に読んだ技術書", exact: true })).toBeVisible();
+  await capture(page, testInfo, "books-2027-technical");
+  await page.getByRole("button", { name: "前の年", exact: true }).click();
+  await expect(year).toHaveValue("2026");
+  await expect(page.getByRole("img", { name: "検証用の技術書", exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: "2027年に読んだ技術書", exact: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: /^一般 \(/ }).click();
+  await expect(page.getByText("2026年に読んだ本", { exact: true })).toBeVisible();
+  await year.selectOption("undated");
+  await expect(page.getByText("読了日未登録の本", { exact: true })).toBeVisible();
+  await expect(page.getByText("これから読む本", { exact: true })).toBeVisible();
 });
 
 test("contents renders a seeded entry", async ({ page }, testInfo) => {
