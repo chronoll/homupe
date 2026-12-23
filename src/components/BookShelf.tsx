@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Tabs, Modal, Text, Badge, Group, Stack, Button } from "@mantine/core";
+import { Modal, Text, Badge, Group, Stack, Button } from "@mantine/core";
 import { IconExternalLink } from "@tabler/icons-react";
-import type { Book, BookCategory } from "@/lib/types";
+import type { Book } from "@/lib/types";
 import { PageLayout, ContentFrame, SectionHeader } from "@/components/PageLayout";
 
 interface BookShelfProps {
@@ -266,61 +266,42 @@ function BookDetailModal({ book, onClose }: { book: Book | null; onClose: () => 
   );
 }
 
+function finishYear(book: Book): string | null {
+  return book.finishDate?.match(/^\d{4}(?=-)/)?.[0] ?? null;
+}
+
 export default function BookShelf({ books }: BookShelfProps) {
-  const [activeTab, setActiveTab] = useState<BookCategory>("一般");
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
-
-  const filteredBooks = books.filter((b) => b.category === activeTab);
-
-  const activeBooks = filteredBooks.filter(
-    (b) => b.status === "未読" || b.status === "読書中"
+  const activeBooks = books.filter(
+    (book) => book.status === "未読" || book.status === "読書中"
   );
-  const finishedBooks = filteredBooks.filter((b) => b.status === "読了");
-
-  const counts = {
-    "一般": books.filter((b) => b.category === "一般").length,
-    "技術書": books.filter((b) => b.category === "技術書").length,
-  };
+  const finishedBooks = books.filter((book) => book.status === "読了");
+  const years = Array.from(new Set(
+    finishedBooks.map(finishYear).filter((year): year is string => year !== null)
+  )).sort((a, b) => Number(b) - Number(a));
+  const undatedBooks = finishedBooks.filter((book) => !finishYear(book));
 
   return (
     <PageLayout title="本棚">
-      {/* タブ */}
-      <Tabs
-        value={activeTab}
-        onChange={(value) => setActiveTab((value ?? "一般") as BookCategory)}
-        mb="lg"
-        styles={{
-          list: {
-            borderBottom: "2px solid #868e96",
-          },
-          tab: {
-            color: "#495057",
-            fontWeight: 600,
-            fontFamily: "'Noto Sans JP', sans-serif",
-            "&[data-active]": {
-              color: "#495057",
-              borderColor: "#495057",
-              backgroundColor: "rgba(73, 80, 87, 0.08)",
-            },
-            "&:hover": {
-              backgroundColor: "rgba(73, 80, 87, 0.04)",
-            },
-          },
-        }}
-      >
-        <Tabs.List>
-          <Tabs.Tab value="一般">一般 ({counts["一般"]})</Tabs.Tab>
-          <Tabs.Tab value="技術書">技術書 ({counts["技術書"]})</Tabs.Tab>
-        </Tabs.List>
-      </Tabs>
-
-      {/* 本棚フレーム */}
       <ContentFrame>
-        <SectionHeader label="読書中 / 未読" color="#2196F3" />
-        <ShelfSection books={activeBooks} onBookClick={setSelectedBook} />
+        <section aria-label="読書中 / 未読">
+          <SectionHeader label="読書中 / 未読" color="#2196F3" />
+          <ShelfSection books={activeBooks} onBookClick={setSelectedBook} />
+        </section>
 
-        <SectionHeader label="読了" color="#4CAF50" paddingTop="16px" />
-        <ShelfSection books={finishedBooks} onBookClick={setSelectedBook} />
+        {years.map((year) => (
+          <section key={year} aria-label={`読了 - ${year}`}>
+            <SectionHeader label={`読了 - ${year}`} color="#4CAF50" paddingTop="16px" />
+            <ShelfSection books={finishedBooks.filter((book) => finishYear(book) === year)} onBookClick={setSelectedBook} />
+          </section>
+        ))}
+
+        {undatedBooks.length > 0 && (
+          <section aria-label="読了日未登録">
+            <SectionHeader label="読了日未登録" color="#4CAF50" paddingTop="16px" />
+            <ShelfSection books={undatedBooks} onBookClick={setSelectedBook} />
+          </section>
+        )}
       </ContentFrame>
 
       <BookDetailModal book={selectedBook} onClose={() => setSelectedBook(null)} />

@@ -207,18 +207,20 @@ export async function getBooks(): Promise<Book[]> {
     return [];
   }
 
-  const response = await getNotion().databases.query({
-    database_id: databaseId,
-    sorts: [
-      {
-        property: '購入日',
-        direction: 'descending',
-      },
-    ],
-  });
+  const allResults: PageObjectResponse[] = [];
+  let cursor: string | undefined;
+  do {
+    const response = await getNotion().databases.query({
+      database_id: databaseId,
+      sorts: [{ property: '購入日', direction: 'descending' }],
+      page_size: 100,
+      start_cursor: cursor,
+    });
+    allResults.push(...(response.results as PageObjectResponse[]));
+    cursor = response.has_more ? response.next_cursor ?? undefined : undefined;
+  } while (cursor);
 
-  const books = response.results.map((result) => {
-    const page = result as PageObjectResponse;
+  const books = allResults.map((page) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const properties = page.properties as Record<string, any>;
 

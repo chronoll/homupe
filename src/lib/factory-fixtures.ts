@@ -73,7 +73,22 @@ export function getFixtureRelatedArticles(id: string): BlogPost[] {
 export function getFixtureBooks(): Book[] {
   return copy([{ id: "fixture-book", title: "検証用の技術書", author: "検証用著者", publisher: "検証出版",
     status: "読書中", category: "技術書", purchaseDate: "2026-01-01", finishDate: null,
-    url: null, coverImageUrl: "/images/books/book1.jpg" }]);
+    url: null, coverImageUrl: "/images/books/book1.jpg" },
+    { id: "fixture-book-2026", title: "2026年に読んだ本", author: "検証用著者", publisher: "検証出版",
+      status: "読了", category: "一般", purchaseDate: "2026-02-01", finishDate: "2026-03-01",
+      url: null, coverImageUrl: null },
+    { id: "fixture-book-2027", title: "2027年に読んだ本", author: "検証用著者", publisher: "検証出版",
+      status: "読了", category: "一般", purchaseDate: "2026-12-01", finishDate: "2027-01-02",
+      url: null, coverImageUrl: null },
+    { id: "fixture-technical-book-2027", title: "2027年に読んだ技術書", author: "検証用著者", publisher: "検証出版",
+      status: "読了", category: "技術書", purchaseDate: "2027-01-01", finishDate: "2027-01-03",
+      url: null, coverImageUrl: "/images/books/book1.jpg" },
+    { id: "fixture-undated-book", title: "読了日未登録の本", author: "検証用著者", publisher: "検証出版",
+      status: "読了", category: "一般", purchaseDate: "2026-01-01", finishDate: null,
+      url: null, coverImageUrl: null },
+    { id: "fixture-unread-book", title: "これから読む本", author: "検証用著者", publisher: "検証出版",
+      status: "未読", category: "一般", purchaseDate: "2026-01-01", finishDate: null,
+      url: null, coverImageUrl: null }]);
 }
 
 export function getFixtureContents(): ContentEntry[] {
